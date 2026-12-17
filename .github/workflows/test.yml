@@ -16,6 +16,51 @@ jobs:
       matrix:
         node: ["18.x"]
     steps:
+      # GitHub masks a secret only where its exact value appears. A client
+      # that prints a DAS RPC URL in another form (a WebSocket URL, an
+      # error message) would show its key, so the key itself is masked first.
+      - name: Mask the RPC URLs' keys
+        shell: bash
+        env:
+          URL1: ${{ secrets.DAS_API_ENDPOINT1 }}
+          URL2: ${{ secrets.DAS_API_ENDPOINT2 }}
+          URL3: ${{ secrets.DAS_API_ENDPOINT3 }}
+        run: |
+          # A workflow command decodes %25, %0D and %0A in its value, so mask
+          # encodes %. URL parsers drop tabs and line breaks, so the URL drops
+          # them too: no CR or LF reaches mask, and a key split by one still
+          # matches the URL a tool prints.
+          mask() {
+            echo "::add-mask::${1//%/%25}"
+          }
+          for URL in "$URL1" "$URL2" "$URL3"; do
+            url="${URL//[$'\t\r\n']/}"
+            rest="${url#*://}"
+            # The authority runs to the first /, ? or #. Any user:password before
+            # its @ is masked whole, as written, since the split below would cut a
+            # password that contains & or =.
+            authority="${rest%%[/?#]*}"
+            if [[ "$authority" == *@* ]]; then
+              mask "${authority%@*}"
+            fi
+            # A tool that only swaps the scheme prints the rest of the URL unchanged,
+            # so the URL without its scheme is masked whole when it holds more than
+            # a host. That covers a key of any length or shape.
+            remainder="${rest#"$authority"}"
+            if [ -n "${remainder#/}" ]; then
+              mask "$rest"
+            fi
+            # The remainder also splits into path segments and query names and
+            # values, for a tool that prints the URL in another form. A key is 16
+            # characters or more, so short path names such as /mainnet stay readable.
+            IFS='/?&=#' read -ra parts <<< "$remainder"
+            for part in "${parts[@]}"; do
+              if [ "${#part}" -ge 16 ]; then
+                mask "$part"
+              fi
+            done
+          done
+
       - name: Git checkout
         uses: actions/checkout@v3
 
