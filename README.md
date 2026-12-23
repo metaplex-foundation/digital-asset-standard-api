@@ -47,7 +47,6 @@ The plugin can be used with any RPC that supports the Metaplex DAS API specifica
 - [Hello Moon](https://docs.hellomoon.io/reference/rpc-endpoint-for-digital-asset-standard)
 - [QuickNode](https://marketplace.quicknode.com/add-on/metaplex-digital-asset-standard-api)
 - [Shyft](https://docs.shyft.to/solana-rpcs-das-api/compression-das-api)
-- [Triton](https://docs.triton.one/rpc-pool/metaplex-digital-assets-api)
 
 > **Note**
 > You might need to contact your RPC provider to "enable" the DAS API on your endpoint.
